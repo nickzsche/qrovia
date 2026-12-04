@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --bg: #08070d;
   --bg-soft: #0e0c17;
   --bg-card: #14111f;
