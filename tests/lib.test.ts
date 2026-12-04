@@ -126,6 +126,20 @@ test("sanitizeStyle clamps size/margin and validates colors + ECC", () => {
   assert.equal(s.ecc, DEFAULT_QR_STYLE.ecc);
 });
 
+test("sanitizeStyle uses finite integer dimensions for malformed preview data", () => {
+  for (const value of [NaN, Infinity, -Infinity, "oops", {}, null, true, ""]) {
+    const s = sanitizeStyle({ size: value, margin: value } as never);
+    assert.equal(s.size, DEFAULT_QR_STYLE.size);
+    assert.equal(s.margin, DEFAULT_QR_STYLE.margin);
+  }
+  const fractional = sanitizeStyle({ size: 512.9, margin: 2.9 });
+  assert.equal(fractional.size, 512);
+  assert.equal(fractional.margin, 2);
+  assert.equal(sanitizeStyle({ margin: 0 }).margin, 0);
+  assert.equal(sanitizeStyle({ size: 0 }).size, 128);
+  assert.equal(sanitizeStyle({ fgColor: ["#123456"] } as never).fgColor, DEFAULT_QR_STYLE.fgColor);
+});
+
 /* ----------------------------- app-url ---------------------------- */
 
 test("getAppUrl prefers APP_URL and trims a trailing slash", () => {
