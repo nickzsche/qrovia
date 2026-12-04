@@ -59,3 +59,16 @@ test("concurrent dynamic campaigns respect the free plan and static QR stays ava
   const fixed = await call("/api/campaigns", { name: "Static", type: "static", staticPayload: "Menu" }, cookie);
   assert.equal(fixed.status, 201);
 });
+
+test("QR preview rejects malformed input and never silently truncates a destination", async (t) => {
+  const call = await start(t, "qrovia-integration-secret");
+  for (const body of [
+    null, [], { text: 123 }, { text: "javascript:alert(1)" },
+    { text: "https://example.com/" + "x".repeat(1200) },
+  ]) {
+    assert.equal((await call("/api/qr/preview", body)).status, 400, JSON.stringify(body).slice(0, 120));
+  }
+  const response = await call("/api/qr/preview", { text: "https://example.com/menu", size: "invalid", margin: "invalid" });
+  assert.equal(response.status, 200);
+  assert.match((await response.json()).svg, /<svg/);
+});

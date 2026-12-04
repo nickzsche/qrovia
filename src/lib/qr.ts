@@ -16,17 +16,23 @@ export const DEFAULT_QR_STYLE: QrStyle = {
   ecc: "M",
 };
 
-function clampHex(hex: string, fallback: string): string {
-  return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : fallback;
+function clampHex(hex: unknown, fallback: string): string {
+  return typeof hex === "string" && /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : fallback;
+}
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : fallback;
 }
 
 export function sanitizeStyle(raw: Partial<QrStyle> | undefined): QrStyle {
-  const s = raw ?? {};
+  const s = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
     fgColor: clampHex(s.fgColor ?? "", DEFAULT_QR_STYLE.fgColor),
     bgColor: clampHex(s.bgColor ?? "", DEFAULT_QR_STYLE.bgColor),
-    size: Math.min(2048, Math.max(128, Number(s.size) || DEFAULT_QR_STYLE.size)),
-    margin: Math.min(10, Math.max(0, Math.floor(Number(s.margin ?? DEFAULT_QR_STYLE.margin)))),
+    size: clampInt(s.size, DEFAULT_QR_STYLE.size, 128, 2048),
+    margin: clampInt(s.margin, DEFAULT_QR_STYLE.margin, 0, 10),
     ecc: (["L", "M", "Q", "H"] as const).includes(s.ecc as never)
       ? (s.ecc as QrStyle["ecc"])
       : DEFAULT_QR_STYLE.ecc,
