@@ -88,6 +88,27 @@ test("isValidCode rejects ambiguous or out-of-range codes", () => {
   assert.equal(isValidCode("abc120"), false);
 });
 
+
+test("generated codes always pass validation, including boundary lengths", () => {
+  assert.equal(isValidCode("iiii2222"), true);
+  for (const length of [4, 7, 32]) {
+    for (let i = 0; i < 500; i++) {
+      const code = newCode(length);
+      assert.equal(code.length, length);
+      assert.equal(isValidCode(code), true, code);
+    }
+  }
+  for (const bad of ["abc2\n", "abc2\r", "ABC2", "a".repeat(33), "abcl", "abco"]) {
+    assert.equal(isValidCode(bad), false, bad);
+  }
+});
+
+test("newCode refuses lengths that its validator cannot accept", () => {
+  for (const length of [0, 3, 33, 4.5, NaN, Infinity]) {
+    assert.throws(() => newCode(length), RangeError);
+  }
+});
+
 /* -------------------------------- qr ------------------------------ */
 
 test("sanitizeStyle clamps size/margin and validates colors + ECC", () => {
