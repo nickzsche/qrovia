@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { hashPassword } from "@/lib/passwords";
 import {
+  sessionKey,
   createSessionToken,
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -17,6 +18,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!sessionKey()) return NextResponse.json({ error: "Authentication is not configured" }, { status: 503 });
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     const msg =

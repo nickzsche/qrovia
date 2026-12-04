@@ -10,11 +10,12 @@
     "build": "next build",
     "start": "next start -p 3430",
     "typecheck": "tsc -p tsconfig.json",
+    "test:integration": "next build && node --test tests/integration.mjs",
     "test": "node --experimental-strip-types --test tests/lib.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^9.4.3",
+    "better-sqlite3": "13.0.3",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.33.0",
     "jose": "^5.9.3",

@@ -78,6 +78,9 @@ test("newCode produces URL-safe codes of the requested length", () => {
 });
 
 test("isValidCode rejects ambiguous or out-of-range codes", () => {
+  for (const character of "abcdefghijkmnpqrstuvwxyz23456789") {
+    assert.equal(isValidCode(character.repeat(7)), true, character);
+  }
   assert.equal(isValidCode("abc234"), true);
   assert.equal(isValidCode("has space"), false);
   assert.equal(isValidCode("ab"), false);

@@ -1,8 +1,19 @@
 import { SignJWT, jwtVerify } from "jose";
 
-const secretString =
-  process.env.AUTH_SECRET || "qrovia-dev-secret-do-not-use-in-production";
-const secret = new TextEncoder().encode(secretString);
+const developmentSecret = "qrovia-dev-secret-do-not-use-in-production";
+
+export function sessionKey(): string | undefined {
+  const configured = process.env.AUTH_SECRET;
+  if (process.env.NODE_ENV !== "production") return configured || developmentSecret;
+  if (!configured?.trim() || configured === developmentSecret || configured === "change-me-in-production-please-generate-a-real-secret") return undefined;
+  return configured;
+}
+
+function secret(): Uint8Array {
+  const raw = sessionKey();
+  if (!raw) throw new Error("Configure AUTH_SECRET before enabling sessions.");
+  return new TextEncoder().encode(raw);
+}
 
 export const SESSION_COOKIE = "qrovia_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -13,7 +24,7 @@ export async function createSessionToken(userId: number, email: string) {
     .setSubject(String(userId))
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(secret);
+    .sign(secret());
 }
 
 export async function verifySessionToken(token: string): Promise<{
@@ -21,7 +32,7 @@ export async function verifySessionToken(token: string): Promise<{
   email: string;
 } | null> {
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, secret());
     if (!payload.sub) return null;
     return { userId: Number(payload.sub), email: String(payload.email ?? "") };
   } catch {

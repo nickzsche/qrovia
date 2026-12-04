@@ -12,5 +12,6 @@ export function newCode(len = 7): string {
 }
 
 export function isValidCode(code: string): boolean {
-  return /^[a-hj-km-np-z2-9]{4,32}$/.test(code);
+  return code.length >= 4 && code.length <= 32 &&
+    Array.from(code).every((character) => ALPHABET.includes(character));
 }

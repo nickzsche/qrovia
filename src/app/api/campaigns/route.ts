@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/session";
 import { createCampaign } from "@/lib/campaigns";
-import { getDb, schema } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { isSafeTargetUrl } from "@/lib/urls";
 
 export const runtime = "nodejs";
@@ -54,20 +54,6 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    const limit = PLAN_LIMITS[user.plan] ?? 3;
-    const db = getDb();
-    const dynamicCount = await db.query.campaigns.findMany({
-      where: (c, { and, eq }) => and(eq(c.userId, user.id), eq(c.type, "dynamic")),
-    });
-    if (dynamicCount.length >= limit) {
-      return NextResponse.json(
-        {
-          error: `Free plan allows ${limit} dynamic codes. Upgrade to Pro for unlimited.`,
-          code: "PLAN_LIMIT",
-        },
-        { status: 402 },
-      );
-    }
   } else if (!staticPayload || staticPayload.length < 1) {
     return NextResponse.json(
       { error: "Static codes need a payload (URL, text, etc.)" },
@@ -75,12 +61,19 @@ export async function POST(req: Request) {
     );
   }
 
+  const limit = PLAN_LIMITS[user.plan] ?? 3;
   const campaign = await createCampaign({
     userId: user.id,
     name,
     type,
     targetUrl,
     staticPayload,
-  });
+  }, limit);
+  if (!campaign) {
+    return NextResponse.json({
+      error: `Free plan allows ${limit} dynamic codes. Upgrade to Pro for unlimited.`,
+      code: "PLAN_LIMIT",
+    }, { status: 402 });
+  }
   return NextResponse.json({ campaign }, { status: 201 });
 }
